@@ -6,18 +6,19 @@ FROM node:22-alpine AS builder
 ARG BACKEND_URL=http://localhost:4000
 ARG TMDB_API_KEY
 
-# Fail fast if TMDB_API_KEY is missing
-RUN test -n "$TMDB_API_KEY" || (echo "ERROR: TMDB_API_KEY build arg is required" && exit 1)
+# Fail fast if TMDB_API_KEY is missing. Read it via printenv: BuildKit prints RUN lines with
+# $ARG references expanded, which would leak the key into the build log.
+RUN [ -n "$(printenv TMDB_API_KEY)" ] || (echo "ERROR: TMDB_API_KEY build arg is required" && exit 1)
 
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 
-# Pass secrets inline to avoid ENV persistence in layer metadata.
+# ARG values are already in the environment of RUN steps, so the key needs no mention here.
 # BACKEND_URL is safe to set as ENV (not a secret), needed by next.config.ts.
 ENV BACKEND_URL=$BACKEND_URL
-RUN TMDB_API_KEY="$TMDB_API_KEY" npm run build
+RUN npm run build
 
 FROM node:22-alpine AS runner
 
