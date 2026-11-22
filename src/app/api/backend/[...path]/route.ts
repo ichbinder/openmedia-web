@@ -44,6 +44,7 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ pa
 
   try {
     const backendRes = await fetch(url, fetchOptions);
+    if (backendRes.status === 204) return new Response(null, { status: 204 });
     const data = await backendRes.json();
 
     const headers = new Headers({ "Content-Type": "application/json" });

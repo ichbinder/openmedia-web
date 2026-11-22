@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { GET } from "./route";
+import { DELETE, GET, POST } from "./route";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -16,4 +16,26 @@ it("forwards the query string to the backend", async () => {
     "http://localhost:4000/series/candidates?tmdbId=95396&season=2&episode=5",
     expect.anything(),
   );
+});
+
+it("passes a 204 without body through instead of failing with 502", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+  const req = new NextRequest("http://web/api/backend/suggestions/dismiss", {
+    method: "POST",
+    body: JSON.stringify({ kind: "movie", tmdbId: 1204680 }),
+  });
+
+  const res = await POST(req, { params: Promise.resolve({ path: ["suggestions", "dismiss"] }) });
+
+  expect(res.status).toBe(204);
+  expect(await res.text()).toBe("");
+});
+
+it("passes a 204 for DELETE through as well", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+  const req = new NextRequest("http://web/api/backend/ratings/movie/1", { method: "DELETE" });
+
+  const res = await DELETE(req, { params: Promise.resolve({ path: ["ratings", "movie", "1"] }) });
+
+  expect(res.status).toBe(204);
 });
