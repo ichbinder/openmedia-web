@@ -71,7 +71,12 @@ braucht eine Seite von `mediatoken.de`; die Apple-TV-App nennt `mediatoken.de` n
 3. Keine Zugriffs-Logs in Caddy.
 4. Keine offene Registrierung mehr: Die Seite `/register` ist weg, `POST /auth/register` in
    openmedia-api antwortet außerhalb von `NODE_ENV=test` mit 404 (die Test-Suiten legen ihre Nutzer
-   weiter darüber an). Wie der Betreiber künftig Konten anlegt, ist noch offen.
+   weiter darüber an).
+5. Neue Konten legt ein Admin im Browser an: Reiter „Konten“ auf `/admin/config`, API
+   `POST /admin/users`. Admin ist, wessen E-Mail in `ADMIN_EMAILS` (API-Umgebung) steht —
+   dieselbe Sperre (`requireAdmin`) schützt schon die Hetzner-, Usenet- und VPN-Zugangsdaten.
+   Zusätzlich nimmt der Weg nur den Passwort-Login an, keine `om_`-Tokens von Erweiterung oder
+   Plugin. Offen als Folge-Auftrag: Bremse für Login-Fehlversuche (es gibt heute keine).
 
 ## „Sitzung abgelaufen“ nur bei echter Sitzung
 

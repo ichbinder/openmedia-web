@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Settings, Server, Shield, Activity } from "lucide-react";
+import { Settings, Server, Shield, Activity, UserPlus } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { ConfigManager } from "@/components/admin/config-manager";
@@ -13,8 +13,9 @@ import { VpsLimitConfig } from "@/components/admin/vps-limit-config";
 import { VpsServerTypesConfig } from "@/components/admin/vps-server-types-config";
 import { VpsQueueDashboard } from "@/components/admin/vps-queue-dashboard";
 import { ServiceIncidentBanner } from "@/components/admin/service-incident-banner";
+import { CreateAccount } from "@/components/admin/create-account";
 
-type AdminTab = "config" | "usenet" | "vpn" | "events";
+type AdminTab = "config" | "usenet" | "vpn" | "events" | "accounts";
 
 export default function AdminConfigPage() {
   const { user } = useAuth();
@@ -77,6 +78,17 @@ export default function AdminConfigPage() {
                 <Activity className="size-4" />
                 VPS Events
               </button>
+              <button
+                onClick={() => setActiveTab("accounts")}
+                className={`flex items-center gap-1.5 rounded-t-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  activeTab === "accounts"
+                    ? "border-b-2 border-primary text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <UserPlus className="size-4" />
+                Konten
+              </button>
             </div>
 
             {activeTab === "config" && (
@@ -102,6 +114,7 @@ export default function AdminConfigPage() {
                 </div>
               </div>
             )}
+            {activeTab === "accounts" && <CreateAccount />}
             {activeTab === "events" && (
               <div className="space-y-6">
                 <VpsQueueDashboard />
