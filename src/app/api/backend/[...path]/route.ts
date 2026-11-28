@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE as COOKIE_NAME } from "@/lib/session";
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:4000";
-const COOKIE_NAME = "cinescope_token";
 
 /**
  * Proxy all /api/backend/* requests to the Express server.
  * - Extracts JWT from httpOnly cookie and forwards as Bearer token
- * - On auth responses (login/register), sets the JWT as httpOnly cookie
+ * - On login, sets the JWT as httpOnly cookie
  * - On logout, clears the cookie
  */
 async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -50,7 +50,7 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ pa
     const headers = new Headers({ "Content-Type": "application/json" });
 
     // Handle auth responses — set/clear cookie via Set-Cookie header
-    if (backendPath === "auth/login" || backendPath === "auth/register") {
+    if (backendPath === "auth/login") {
       if (backendRes.ok && data.token) {
         const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
         const maxAge = 60 * 60 * 24 * 7; // 7 days

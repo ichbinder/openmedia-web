@@ -12,10 +12,6 @@ export interface AuthCredentials {
   password: string;
 }
 
-export interface RegisterData extends AuthCredentials {
-  name: string;
-}
-
 export type AuthResult =
   | { success: true; user: AuthUser; token: string }
   | { success: false; error: string };
@@ -44,27 +40,6 @@ function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-export async function registerUser(data: RegisterData): Promise<AuthResult> {
-  try {
-    const res = await fetch(`${API_BASE}/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-
-    const json = await res.json();
-
-    if (!res.ok) {
-      return { success: false, error: json.error || "Registrierung fehlgeschlagen." };
-    }
-
-    setToken(json.token);
-    return { success: true, user: normalizeUser(json.user), token: json.token };
-  } catch {
-    return { success: false, error: "Verbindung zum Server fehlgeschlagen." };
-  }
-}
-
 export async function loginUser(credentials: AuthCredentials): Promise<AuthResult> {
   try {
     const res = await fetch(`${API_BASE}/login`, {
@@ -88,6 +63,8 @@ export async function loginUser(credentials: AuthCredentials): Promise<AuthResul
 
 export async function logoutUser(): Promise<void> {
   clearToken();
+  // The httpOnly session cookie can only be cleared by the server route.
+  await fetch(`${API_BASE}/logout`, { method: "POST" }).catch(() => {});
 }
 
 export interface SessionResult {
@@ -109,9 +86,9 @@ export async function getCurrentUser(): Promise<SessionResult> {
     const res = await fetch(`${API_BASE}/me`, { headers });
 
     if (res.status === 401) {
-      // Server rejected — session expired or token invalid
+      // A first visit without any token is not an expired session.
       if (token) clearToken();
-      return { user: null, wasRejected: true };
+      return { user: null, wasRejected: token !== null };
     }
 
     if (!res.ok) {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { registerUser, loginUser, logoutUser, getCurrentUser } from "@/lib/auth";
+import { loginUser, logoutUser, getCurrentUser } from "@/lib/auth";
 
 // Mock global fetch
 const mockFetch = vi.fn();
@@ -19,58 +19,6 @@ beforeEach(() => {
 });
 
 describe("Auth Module", () => {
-  describe("registerUser", () => {
-    it("gibt User und Token bei erfolgreicher Registrierung", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          user: { id: "1", email: "test@test.de", name: "Test" },
-          token: "jwt-token-123",
-        }),
-      });
-
-      const result = await registerUser({ email: "test@test.de", password: "123456", name: "Test" });
-
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.user.email).toBe("test@test.de");
-        expect(result.token).toBe("jwt-token-123");
-      }
-
-      expect(mockFetch).toHaveBeenCalledWith("/api/backend/auth/register", expect.objectContaining({
-        method: "POST",
-      }));
-
-      // Token should be stored in localStorage
-      expect(storage["openmedia_token"]).toBe("jwt-token-123");
-    });
-
-    it("gibt Fehler bei API-Fehler", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: false,
-        json: async () => ({ error: "E-Mail existiert bereits." }),
-      });
-
-      const result = await registerUser({ email: "test@test.de", password: "123456", name: "Test" });
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toBe("E-Mail existiert bereits.");
-      }
-    });
-
-    it("gibt Netzwerk-Fehler", async () => {
-      mockFetch.mockRejectedValueOnce(new Error("Network error"));
-
-      const result = await registerUser({ email: "test@test.de", password: "123456", name: "Test" });
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain("Verbindung");
-      }
-    });
-  });
-
   describe("loginUser", () => {
     it("gibt User bei erfolgreichem Login und speichert Token", async () => {
       mockFetch.mockResolvedValueOnce({
@@ -100,12 +48,14 @@ describe("Auth Module", () => {
   });
 
   describe("logoutUser", () => {
-    it("löscht Token aus localStorage", async () => {
+    it("löscht Token aus localStorage und das Sitzungs-Cookie über die Logout-Route", async () => {
       storage["openmedia_token"] = "some-token";
+      mockFetch.mockResolvedValueOnce({ ok: true });
 
       await logoutUser();
 
       expect(storage["openmedia_token"]).toBeUndefined();
+      expect(mockFetch).toHaveBeenCalledWith("/api/backend/auth/logout", { method: "POST" });
     });
   });
 
@@ -162,6 +112,13 @@ describe("Auth Module", () => {
       expect(result.user).toBeNull();
       expect(result.wasRejected).toBe(true);
       expect(storage["openmedia_token"]).toBeUndefined();
+    });
+
+    it("meldet keine abgelaufene Sitzung bei 401 ohne Token (erster Besuch)", async () => {
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) });
+
+      const result = await getCurrentUser();
+      expect(result.wasRejected).toBe(false);
     });
 
     it("gibt user=null und wasRejected=false bei Netzwerk-Fehler", async () => {

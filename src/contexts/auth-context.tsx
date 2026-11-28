@@ -8,12 +8,11 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   type AuthUser,
   type AuthCredentials,
-  type RegisterData,
   type AuthResult,
-  registerUser,
   loginUser,
   logoutUser,
   getCurrentUser,
@@ -25,7 +24,6 @@ interface AuthContextValue {
   isLoading: boolean;
   sessionExpired: boolean;
   login: (credentials: AuthCredentials) => Promise<AuthResult>;
-  register: (data: RegisterData) => Promise<AuthResult>;
   logout: () => Promise<void>;
 }
 
@@ -35,18 +33,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const router = useRouter();
 
   // Restore session from cookie on mount — calls /api/backend/auth/me
   useEffect(() => {
     // Check localStorage token expiry (fast, no network)
-    clearIfExpired();
+    const hadExpiredToken = clearIfExpired();
 
     // Try the API — covers both localStorage token and httpOnly cookie
     getCurrentUser()
       .then(({ user: u, wasRejected }) => {
         if (u) {
           setUser(u);
-        } else if (wasRejected) {
+        } else if (wasRejected || hadExpiredToken) {
           // Had a session (token or cookie) but server said 401
           setSessionExpired(true);
         }
@@ -63,21 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   }, []);
 
-  const register = useCallback(async (data: RegisterData): Promise<AuthResult> => {
-    const result = await registerUser(data);
-    if (result.success) {
-      setUser(result.user);
-    }
-    return result;
-  }, []);
-
   const logout = useCallback(async () => {
     await logoutUser();
     setUser(null);
-  }, []);
+    router.replace("/login");
+  }, [router]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, sessionExpired, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, sessionExpired, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

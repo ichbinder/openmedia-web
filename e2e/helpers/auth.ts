@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 /**
  * A freshly registered E2E test user — contains the credentials the spec
- * used, the user's token (read from localStorage after register), and the
+ * used, the user's token (read from localStorage after login), and the
  * display name. Use together with `cleanupTestUser` in afterEach/afterAll
  * so each spec leaves the db-test database clean.
  */
@@ -15,6 +15,7 @@ export interface E2EUser {
 }
 
 const DEFAULT_PASSWORD = "e2e-test-password-1234";
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:4000";
 
 /**
  * Generate a unique E2E user identity. Email is prefixed with `e2e-` so
@@ -31,13 +32,10 @@ export function generateE2EUserData(): Omit<E2EUser, "token"> {
 }
 
 /**
- * Register a new user via the frontend /register flow and return their
- * credentials + the token the frontend stashed in localStorage. The token
- * can then be used for direct backend API calls (e.g. uploadNzb) without
- * routing everything through the UI.
- *
- * The helper waits for the post-register redirect to land back at "/" so
- * the localStorage write has definitely happened before we read it.
+ * Create a new user through the backend (sign-up only exists while the API
+ * runs with NODE_ENV=test; the web app has no /register page) and log them
+ * in through the frontend /login flow, which sets the session cookie the
+ * login wall checks. Returns the credentials and the localStorage token.
  */
 export async function registerE2EUser(
   page: Page,
@@ -45,27 +43,16 @@ export async function registerE2EUser(
 ): Promise<E2EUser> {
   const identity = { ...generateE2EUserData(), ...overrides };
 
-  await page.goto("/register");
-  await page.fill("#name", identity.name);
-  await page.fill("#email", identity.email);
-  await page.fill("#password", identity.password);
-  await page.click("button[type=submit]");
-
-  // Wait for the redirect away from /register — the frontend sends the
-  // user back to "/" on success.
-  await page.waitForURL((url) => !url.pathname.startsWith("/register"), {
-    timeout: 15000,
+  const res = await fetch(`${BACKEND_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(identity),
   });
-
-  const token = await page.evaluate(() =>
-    window.localStorage.getItem("openmedia_token"),
-  );
-  if (!token) {
-    throw new Error(
-      `[e2e-auth] Register succeeded but no token found in localStorage for ${identity.email}`,
-    );
+  if (res.status !== 201) {
+    throw new Error(`[e2e-auth] Register failed ${res.status} for ${identity.email}`);
   }
 
+  const token = await loginE2EUser(page, identity.email, identity.password);
   return { ...identity, token };
 }
 

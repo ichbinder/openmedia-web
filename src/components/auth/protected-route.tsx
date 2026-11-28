@@ -35,14 +35,9 @@ export function ProtectedRoute({
         <p className="max-w-md text-muted-foreground">
           {sessionExpired ? "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an." : message}
         </p>
-        <div className="flex gap-3">
-          <Link href="/login" className={buttonVariants()}>
-            Anmelden
-          </Link>
-          <Link href="/register" className={buttonVariants({ variant: "outline" })}>
-            Registrieren
-          </Link>
-        </div>
+        <Link href="/login" className={buttonVariants()}>
+          Anmelden
+        </Link>
       </div>
     );
   }

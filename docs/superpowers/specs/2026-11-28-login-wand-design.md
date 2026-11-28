@@ -33,12 +33,13 @@ pro Startseite). Ungültige werden nicht gemerkt. Ein JWT-Prüfen in der Webseit
 
 | Weg | Warum offen |
 |---|---|
-| `GET /login`, `GET /register` | Anmelden und Registrieren müssen gehen. Nur Lesen: ein `POST` mit `Next-Action` würde sonst jede Server Action auf dieser Route ausführen. |
+| `GET /login` | Anmelden muss gehen. Nur Lesen: ein `POST` mit `Next-Action` würde sonst jede Server Action auf dieser Route ausführen. |
 | `/_next/static/*` | JS/CSS/Schriften der Login-Seite. Feste Build-Dateien, erzeugen nichts auf der Platte. |
 | `/favicon.ico` | Symbol der Login-Seite. |
-| `/api/backend/*` | Login, Registrierung, `auth/me`, Logout laufen hier. Die API prüft jeden anderen Aufruf selbst; sie ist unter `api.mediatoken.de` ohnehin öffentlich. Erzeugt keine Dateien in der Webseite. |
+| `/robots.txt` | `Disallow: /` — höfliche Crawler kommen gar nicht erst. |
+| `/api/backend/*` | Login, `auth/me`, Logout laufen hier. Die API prüft jeden anderen Aufruf selbst; sie ist unter `api.mediatoken.de` ohnehin öffentlich. Erzeugt keine Dateien in der Webseite. |
 
-Alles andere (auch `robots.txt`, `public/*.svg`, unbekannte Pfade) leitet auf die Anmeldung.
+Alles andere (auch `/register`, `public/*.svg`, unbekannte Pfade) leitet auf die Anmeldung.
 
 ## Abmelden muss das Cookie löschen
 
@@ -55,12 +56,21 @@ Apple-TV-App, Jellyfin-Plugin, Browser-Erweiterung und Uploader sprechen nur mit
 braucht eine Seite von `mediatoken.de`; die Apple-TV-App nennt `mediatoken.de` nur als Text
 („Profil → Geschmack“, dafür meldet man sich an).
 
-## Offene Fragen (an den User)
+## Entscheidungen des Users (2026-11-28)
 
-1. Bilder-Cache zusätzlich begrenzen? Next 16.4.6 nimmt ohne Einstellung als Grenze **die Hälfte
-   des freien Platzes beim Start** (`disk-lru-cache.external.js`). Eine Zeile
-   `images.maximumDiskCacheSize` in `next.config.ts` würde das fest begrenzen.
-2. `robots.txt`, Zugriffs-Logs in Caddy: nur nach Rückfrage.
+1. Bilder-Cache fest begrenzen: `images.maximumDiskCacheSize: 1_000_000_000` (1 GB). Ohne Wert
+   nimmt Next 16.4.6 die Hälfte des freien Platzes beim Start (`disk-lru-cache.external.js`).
+2. `public/robots.txt` mit `Disallow: /`, im `matcher` offen.
+3. Keine Zugriffs-Logs in Caddy.
+4. Keine offene Registrierung mehr: Die Seite `/register` ist weg, `POST /auth/register` in
+   openmedia-api antwortet außerhalb von `NODE_ENV=test` mit 404 (die Test-Suiten legen ihre Nutzer
+   weiter darüber an). Wie der Betreiber künftig Konten anlegt, ist noch offen.
+
+## „Sitzung abgelaufen“ nur bei echter Sitzung
+
+Die Login-Seite ist jetzt die Eingangstür. Bisher zeigte sie bei jedem ersten Besuch „Deine Sitzung
+ist abgelaufen“, weil `/auth/me` ohne Token 401 liefert. Jetzt nur noch, wenn der Browser ein Token
+hatte (abgelaufen oder abgelehnt).
 
 ## Tests
 

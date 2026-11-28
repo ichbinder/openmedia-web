@@ -8,7 +8,7 @@ Next.js Frontend für die OpenMedia Film-Plattform.
 - **UI:** shadcn/ui + Tailwind CSS v4
 - **Theme:** Dunkles Cinema-Theme (oklch)
 - **Daten:** TMDB API (serverseitig) + openmedia-api (via Proxy)
-- **Auth:** JWT in localStorage
+- **Auth:** JWT als httpOnly-Cookie (`cinescope_token`), zusätzlich in localStorage
 - **Tests:** Vitest (10 Tests)
 
 ## Architektur
@@ -36,11 +36,14 @@ npm run dev   # → http://localhost:3000
 | `/search` | Filmsuche mit Debounce + Suchhistorie (zuletzt angeklickte Filme) |
 | `/genres` | Genre-Übersicht + gefilterte Grids |
 | `/movie/[id]` | Film-Detail (Cast, Trailer, ähnliche Filme, Download-Button) |
-| `/login` | Anmelden |
-| `/register` | Registrieren |
+| `/login` | Anmelden (einzige Seite ohne Login) |
 | `/watchlist` | Persönliche Watchlist |
 | `/downloads` | Download-Status (Live-Polling, Fortschrittsanzeige) |
 | `/bibliothek` | Persönliche Bibliothek mit Presigned Download-Links |
+
+## Login-Wand
+
+`src/proxy.ts` lässt ohne gültiges Sitzungs-Cookie nur `/login`, `/_next/static`, `/favicon.ico`, `/robots.txt` und `/api/backend/*` durch (die API prüft selbst). Jede andere Seite leitet auf `/login?redirect=…`, `/_next/image` antwortet 401 und legt kein Bild im Cache an. Das Cookie prüft die Proxy bei der API (`/auth/me`, 60 s gemerkt). Konten legt nur der Betreiber an, eine Registrierung gibt es nicht.
 
 ## Features
 
