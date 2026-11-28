@@ -44,7 +44,16 @@ describe("CreateAccount", () => {
 
     fillAndSubmit();
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Ein Konto mit dieser E-Mail existiert bereits.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ein Konto mit dieser E-Mail existiert bereits.");
     expect(screen.getByLabelText("E-Mail")).toHaveValue("anna@example.de");
+  });
+
+  it("shows a general error when the answer is not JSON (e.g. a 502 page)", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, json: async () => Promise.reject(new SyntaxError("<html>")) });
+    render(<CreateAccount />);
+
+    fillAndSubmit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Konto konnte nicht angelegt werden.");
   });
 });

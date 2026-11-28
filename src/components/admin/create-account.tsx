@@ -21,7 +21,7 @@ export function CreateAccount() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setResult({ ok: true, text: `Konto für ${data.user.email} angelegt.` });
         form.reset();
@@ -43,7 +43,7 @@ export function CreateAccount() {
 
       {result && (
         <div
-          role="status"
+          role={result.ok ? "status" : "alert"}
           className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${
             result.ok
               ? "border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-400"
