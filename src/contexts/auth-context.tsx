@@ -8,7 +8,6 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 import {
   type AuthUser,
   type AuthCredentials,
@@ -33,7 +32,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
-  const router = useRouter();
 
   // Restore session from cookie on mount — calls /api/backend/auth/me
   useEffect(() => {
@@ -65,8 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await logoutUser();
     setUser(null);
-    router.replace("/login");
-  }, [router]);
+    // A full page load drops pages the client router cached while logged in.
+    window.location.replace("/login");
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, sessionExpired, login, logout }}>

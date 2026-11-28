@@ -123,3 +123,15 @@ export function clearIfExpired(): boolean {
   }
   return false;
 }
+
+const SAME_SITE = "http://same-site.invalid";
+
+// Browsers read "//host" and "/\host" as other sites, so only targets that resolve to this site pass.
+export function safeRedirectPath(raw: string | null): string {
+  try {
+    const url = new URL(raw ?? "/", SAME_SITE);
+    return url.origin === SAME_SITE ? url.pathname + url.search + url.hash : "/";
+  } catch {
+    return "/";
+  }
+}

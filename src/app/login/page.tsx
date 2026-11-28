@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useEffect, type FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
+import { safeRedirectPath } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Film, AlertCircle } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { login, user, sessionExpired } = useAuth();
   const [email, setEmail] = useState("");
@@ -17,14 +17,12 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const redirectTo = searchParams.get("redirect") || "/";
+  const redirectTo = safeRedirectPath(searchParams.get("redirect"));
 
-  // Already logged in — redirect via effect (not early return, to preserve hook order)
+  // A full page load: the client router still caches the redirects to /login it prefetched before the login.
   useEffect(() => {
-    if (user) {
-      router.replace(redirectTo);
-    }
-  }, [user, router, redirectTo]);
+    if (user) window.location.replace(redirectTo);
+  }, [user, redirectTo]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -38,11 +36,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       const result = await login({ email, password });
-      if (result.success) {
-        router.replace(redirectTo);
-      } else {
-        setError(result.error);
-      }
+      if (!result.success) setError(result.error);
     } finally {
       setIsSubmitting(false);
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { loginUser, logoutUser, getCurrentUser } from "@/lib/auth";
+import { loginUser, logoutUser, getCurrentUser, safeRedirectPath } from "@/lib/auth";
 
 // Mock global fetch
 const mockFetch = vi.fn();
@@ -129,5 +129,20 @@ describe("Auth Module", () => {
       expect(result.user).toBeNull();
       expect(result.wasRejected).toBe(false);
     });
+  });
+});
+
+describe("safeRedirectPath", () => {
+  it.each([
+    ["/movie/550?tab=cast", "/movie/550?tab=cast"],
+    [null, "/"],
+    ["//evil.example", "/"],
+    ["/\\evil.example", "/"],
+    ["/\t/evil.example", "/"],
+    ["https://evil.example/login", "/"],
+    ["javascript:alert(1)", "/"],
+    ["http://[", "/"],
+  ])("%s → %s", (raw, expected) => {
+    expect(safeRedirectPath(raw)).toBe(expected);
   });
 });

@@ -48,6 +48,13 @@ httpOnly-Cookie bleibt, nach einem Neuladen ist man wieder angemeldet. Mit der W
 dem Abmelden also weiter drin. Darum: `logoutUser` ruft `POST /api/backend/auth/logout` (die Route
 löscht das Cookie, die API antwortet `{success:true}`), danach geht der Browser auf `/login`.
 
+Nach Login und Logout lädt der Browser die Seite ganz neu (`window.location.replace`). Grund: Der
+Next-Router hat die Links im Header schon vorab geladen. Vor dem Login sind das Umleitungen auf
+`/login`, nach dem Logout echte Seiten. Ein Router-Wechsel würde diese alten Antworten benutzen;
+lokal im Produktions-Build blieb man so nach dem Login leer auf `/login` hängen.
+
+`?redirect=` nimmt nur Ziele auf dieser Seite an (`safeRedirectPath`), sonst `/`.
+
 ## Nicht betroffen
 
 Apple-TV-App, Jellyfin-Plugin, Browser-Erweiterung und Uploader sprechen nur mit
